@@ -1,0 +1,619 @@
+<!DOCTYPE html>
+<html lang="zh-Hant">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>股票當沖計算機｜損益、漲跌幅、手續費與證交稅試算</title>
+    <meta name="description" content="免費台股當沖計算機：輸入買入價、張數與手續費折扣，立即試算不同賣出價的漲跌幅、損益、手續費與證交稅，支援做多、做空與當沖證交稅減半。">
+    <meta name="keywords" content="股票當沖計算機,當沖計算機,台股當沖,損益試算,手續費試算,證交稅,漲跌幅">
+    <meta name="author" content="Ray H.">
+    <meta name="robots" content="index, follow">
+    <meta name="theme-color" content="#1f4e79">
+    <meta property="og:type" content="website">
+    <meta property="og:locale" content="zh_TW">
+    <meta property="og:title" content="股票當沖計算機｜損益、漲跌幅、手續費與證交稅試算">
+    <meta property="og:description" content="免費台股當沖計算機：輸入買入價、張數與手續費折扣，立即試算不同賣出價的漲跌幅、損益、手續費與證交稅。">
+    <link rel="canonical" href="https://rayhung99.github.io/day-trade-calculator/">
+    <meta property="og:url" content="https://rayhung99.github.io/day-trade-calculator/">
+    <script type="application/ld+json">
+    {
+        "@context": "https://schema.org",
+        "@type": "WebApplication",
+        "name": "股票當沖計算機",
+        "applicationCategory": "FinanceApplication",
+        "operatingSystem": "Any",
+        "inLanguage": "zh-Hant",
+        "isAccessibleForFree": true,
+        "offers": {"@type": "Offer", "price": "0", "priceCurrency": "TWD"},
+        "description": "台股當沖損益試算工具：輸入買入價、張數與手續費折扣，試算不同賣出價的漲跌幅、損益、手續費與證交稅，支援做多、做空與當沖稅率減半。"
+    }
+    </script>
+    <style>
+        :root {
+            --bg: #eef1f4;
+            --surface: #ffffff;
+            --ink: #16212c;
+            --muted: #5b6875;
+            --line: #d7dde3;
+            --accent: #1f4e79;
+            --accent-dark: #173b5c;
+            --gain: #c8322b;
+            --loss: #1b8a57;
+            --entry: #fff3cf;
+            --radius: 6px;
+            --font: "Noto Sans TC", "PingFang TC", "Microsoft JhengHei", system-ui, sans-serif;
+        }
+
+        *,
+        *::before,
+        *::after {
+            box-sizing: border-box;
+        }
+
+        [hidden] {
+            display: none !important;
+        }
+
+        body {
+            margin: 0;
+            min-height: 100vh;
+            display: flex;
+            flex-direction: column;
+            background: var(--bg);
+            color: var(--ink);
+            font-family: var(--font);
+            line-height: 1.6;
+        }
+
+        .masthead,
+        .layout {
+            width: 100%;
+            max-width: 1040px;
+            margin-left: auto;
+            margin-right: auto;
+            padding-left: 20px;
+            padding-right: 20px;
+        }
+
+        .masthead {
+            padding-top: 36px;
+            padding-bottom: 20px;
+        }
+
+        .masthead h1 {
+            margin: 0;
+            font-size: 1.75rem;
+            font-weight: 700;
+            letter-spacing: 0.02em;
+            color: var(--accent);
+        }
+
+        .masthead p {
+            margin: 4px 0 0;
+            color: var(--muted);
+        }
+
+        .layout {
+            flex: 1;
+            display: grid;
+            grid-template-columns: 1fr;
+            gap: 20px;
+            align-items: start;
+            padding-bottom: 40px;
+        }
+
+        .panel,
+        .results {
+            background: var(--surface);
+            border: 1px solid var(--line);
+            border-radius: var(--radius);
+            padding: 20px;
+        }
+
+        .panel {
+            display: grid;
+            gap: 16px;
+        }
+
+        .field {
+            display: grid;
+            gap: 6px;
+            margin: 0;
+            padding: 0;
+            border: 0;
+            min-width: 0;
+        }
+
+        .field-row {
+            display: grid;
+            grid-template-columns: 1fr 1fr;
+            gap: 12px;
+        }
+
+        label,
+        .label {
+            font-size: 0.9rem;
+            font-weight: 600;
+            padding: 0;
+        }
+
+        input[type="number"] {
+            width: 100%;
+            height: 44px;
+            padding: 0 12px;
+            font: inherit;
+            font-size: 16px;
+            -webkit-appearance: none;
+            appearance: none;
+            font-variant-numeric: tabular-nums;
+            color: var(--ink);
+            background: var(--surface);
+            border: 1px solid var(--line);
+            border-radius: var(--radius);
+        }
+
+        input[type="number"]:focus {
+            outline: 2px solid var(--accent);
+            outline-offset: 1px;
+            border-color: var(--accent);
+        }
+
+        .segmented {
+            grid-template-columns: 1fr 1fr;
+        }
+
+        .segmented .label {
+            grid-column: 1 / -1;
+            margin-bottom: 6px;
+        }
+
+        .segmented label {
+            position: relative;
+            display: block;
+            font-weight: 500;
+        }
+
+        .segmented input {
+            position: absolute;
+            opacity: 0;
+            top: 0;
+            left: 0;
+            width: 100%;
+            height: 100%;
+            margin: 0;
+            cursor: pointer;
+        }
+
+        .segmented span {
+            display: grid;
+            place-items: center;
+            height: 44px;
+            border: 1px solid var(--line);
+            border-radius: var(--radius);
+            background: var(--surface);
+            color: var(--muted);
+        }
+
+        .segmented input:checked + span {
+            background: var(--accent);
+            border-color: var(--accent);
+            color: #fff;
+            font-weight: 600;
+        }
+
+        .segmented input:focus-visible + span {
+            outline: 2px solid var(--accent);
+            outline-offset: 2px;
+        }
+
+        .check {
+            display: flex;
+            align-items: center;
+            gap: 10px;
+            font-weight: 500;
+            cursor: pointer;
+        }
+
+        .check input {
+            width: 18px;
+            height: 18px;
+            margin: 0;
+            accent-color: var(--accent);
+        }
+
+        button {
+            -webkit-appearance: none;
+            appearance: none;
+            font: inherit;
+            cursor: pointer;
+        }
+
+        button:focus-visible {
+            outline: 2px solid var(--accent);
+            outline-offset: 2px;
+        }
+
+        .primary {
+            height: 46px;
+            border: 0;
+            border-radius: var(--radius);
+            background: var(--accent);
+            color: #fff;
+            font-weight: 600;
+        }
+
+        .primary:hover {
+            background: var(--accent-dark);
+        }
+
+        .empty {
+            margin: 0;
+            padding: 32px 0;
+            text-align: center;
+            color: var(--muted);
+        }
+
+        .more {
+            display: block;
+            width: 100%;
+            height: 40px;
+            border: 1px dashed var(--line);
+            border-radius: var(--radius);
+            background: transparent;
+            color: var(--accent);
+            font-weight: 600;
+        }
+
+        .more:hover {
+            background: var(--bg);
+        }
+
+        #resultsBox > .more:first-child {
+            margin-bottom: 12px;
+        }
+
+        #resultsBox > .more:last-child {
+            margin-top: 12px;
+        }
+
+        .table-wrap {
+            overflow-x: auto;
+            border: 1px solid var(--line);
+            border-radius: var(--radius);
+        }
+
+        table {
+            width: 100%;
+            border-collapse: collapse;
+            font-variant-numeric: tabular-nums;
+        }
+
+        th,
+        td {
+            padding: 10px 14px;
+            text-align: right;
+            white-space: nowrap;
+        }
+
+        th {
+            background: var(--ink);
+            color: #fff;
+            font-size: 0.9rem;
+            font-weight: 600;
+        }
+
+        tbody tr + tr td {
+            border-top: 1px solid var(--line);
+        }
+
+        tbody tr.entry td {
+            background: var(--entry);
+            font-weight: 700;
+        }
+
+        .gain {
+            color: var(--gain);
+            font-weight: 600;
+        }
+
+        .loss {
+            color: var(--loss);
+            font-weight: 600;
+        }
+
+        .flat {
+            color: var(--muted);
+        }
+
+        .intro {
+            width: 100%;
+            max-width: 1040px;
+            margin: 0 auto;
+            padding: 0 20px 40px;
+        }
+
+        .intro h2 {
+            margin: 0 0 6px;
+            font-size: 1.05rem;
+            color: var(--accent);
+        }
+
+        .intro p {
+            margin: 0;
+            color: var(--muted);
+            font-size: 0.9rem;
+        }
+
+        .footer {
+            padding: 14px 0;
+            text-align: center;
+            background: var(--ink);
+            color: #fff;
+        }
+
+        .footer p {
+            margin: 0;
+        }
+
+        /* 只有「寬又高」時才用左右兩欄；手機橫拿高度不夠時不套用 */
+        @media (min-width: 820px) and (min-height: 560px) {
+            .layout {
+                grid-template-columns: 320px 1fr;
+            }
+
+            .panel {
+                position: sticky;
+                top: 20px;
+            }
+
+            .primary {
+                width: 100%;
+            }
+        }
+
+        /* 橫向但高度不夠（例如手機橫拿）：表單改三欄並排，表格全寬顯示 */
+        @media (orientation: landscape) and (max-height: 560px) {
+            .masthead {
+                padding-top: 14px;
+                padding-bottom: 10px;
+            }
+
+            .masthead h1 {
+                font-size: 1.25rem;
+            }
+
+            .masthead p {
+                font-size: 0.85rem;
+            }
+
+            .layout {
+                gap: 12px;
+                padding-bottom: 20px;
+            }
+
+            .panel,
+            .results {
+                padding: 14px 16px;
+            }
+
+            .panel {
+                grid-template-columns: repeat(3, 1fr);
+                gap: 10px 12px;
+                align-items: end;
+            }
+
+            .field-row {
+                display: contents;
+            }
+
+            .check {
+                padding-bottom: 12px;
+            }
+
+            .empty {
+                padding: 16px 0;
+            }
+
+            .table-wrap {
+                max-height: 300px;
+                overflow: auto;
+            }
+
+            thead th {
+                position: sticky;
+                top: 0;
+                z-index: 1;
+            }
+
+            th,
+            td {
+                padding: 8px 10px;
+            }
+
+            .intro {
+                padding-bottom: 20px;
+            }
+        }
+    </style>
+</head>
+<body>
+    <header class="masthead">
+        <h1>股票當沖計算機</h1>
+        <p>輸入買入價，對照不同賣出價的損益</p>
+    </header>
+    <main class="layout">
+        <form id="stockForm" class="panel">
+            <fieldset class="field">
+                <label for="buyPrice">買入股價</label>
+                <input type="number" id="buyPrice" step="any" inputmode="decimal" placeholder="例如 125.5">
+            </fieldset>
+            <div class="field-row">
+                <fieldset class="field">
+                    <label for="buyShares">買入張數</label>
+                    <input type="number" id="buyShares" step="1" min="1" inputmode="numeric" value="1" placeholder="例如 1">
+                </fieldset>
+                <fieldset class="field">
+                    <label for="discount">手續費折扣</label>
+                    <input type="number" id="discount" step="any" inputmode="decimal" value="5.5" placeholder="例如 5.5">
+                </fieldset>
+            </div>
+            <div class="field segmented">
+                <span class="label">策略</span>
+                <label>
+                    <input type="radio" name="strategy" value="long" checked>
+                    <span>做多</span>
+                </label>
+                <label>
+                    <input type="radio" name="strategy" value="short">
+                    <span>做空</span>
+                </label>
+            </div>
+            <label class="check">
+                <input type="checkbox" id="isDayTrading" checked>
+                當沖（證交稅減半）
+            </label>
+            <button class="primary" type="submit">計算損益</button>
+        </form>
+        <section class="results">
+            <p id="emptyState" class="empty">尚未輸入資料，輸入買入價與張數後即可查看損益。</p>
+            <div id="resultsBox" hidden>
+                <button class="more" id="showMoreTop" type="button">顯示更多低價格</button>
+                <div class="table-wrap">
+                    <table>
+                        <thead>
+                            <tr>
+                                <th>賣出價格</th>
+                                <th>漲跌幅</th>
+                                <th>損益</th>
+                                <th>總手續費</th>
+                                <th>總證交稅</th>
+                            </tr>
+                        </thead>
+                        <tbody id="resultsBody"></tbody>
+                    </table>
+                </div>
+                <button class="more" id="showMoreBottom" type="button">顯示更多高價格</button>
+            </div>
+        </section>
+    </main>
+    <section class="intro">
+        <h2>怎麼算？</h2>
+        <p>手續費以成交金額的 0.1425% 計算，單筆最低 20 元，再乘上手續費折扣；證交稅當沖減半為 0.15%，一般交易為 0.3%。漲跌幅以買入價為基準，損益已扣除買賣手續費與證交稅。表格以台股升降單位列出買入價上下各檔價格，可按「顯示更多」展開。結果僅供試算參考，不是投資建議。</p>
+    </section>
+    <footer class="footer">
+        <p>© 2026 Ray H. All rights reserved.</p>
+    </footer>
+    <script>
+(() => {
+    const FEE_RATE = 0.001425;
+    const MIN_FEE = 20;
+    const LOT_SIZE = 1000;
+    const INITIAL_STEPS = 7;
+    const MORE_STEPS = 5;
+    const TICKS = [[10, 0.01], [50, 0.05], [100, 0.1], [500, 0.5], [1000, 1]];
+
+    const $ = (id) => document.getElementById(id);
+    const form = $('stockForm');
+    const buyPriceInput = $('buyPrice');
+    const buySharesInput = $('buyShares');
+    const discountInput = $('discount');
+    const dayTradingInput = $('isDayTrading');
+    const emptyState = $('emptyState');
+    const resultsBox = $('resultsBox');
+    const resultsBody = $('resultsBody');
+    const formatter = new Intl.NumberFormat('zh-TW');
+
+    let params = null;
+    let rows = [];
+
+    const round2 = (value) => Math.round(value * 100) / 100;
+    const tickSize = (price, down) => {
+        for (const [limit, tick] of TICKS) {
+            if (down ? price <= limit : price < limit) return tick;
+        }
+        return 5;
+    };
+    const nextPrice = (price, direction) => round2(price + direction * tickSize(price, direction < 0));
+    const fee = (price) => Math.max(Math.floor(price * params.shares * FEE_RATE * params.discount), MIN_FEE);
+
+    const calculate = (price) => {
+        const { buyPrice, shares, taxRate, isLong } = params;
+        const buyAmount = buyPrice * shares;
+        const sellAmount = price * shares;
+        const entryFee = fee(buyPrice);
+        const exitFee = fee(price);
+        const tax = Math.floor((isLong ? sellAmount : buyAmount) * taxRate);
+        const gross = isLong ? sellAmount - buyAmount : buyAmount - sellAmount;
+        return {
+            price,
+            change: (price - buyPrice) / buyPrice * 100,
+            profit: Math.floor(gross - entryFee - exitFee - tax),
+            fees: entryFee + exitFee,
+            tax,
+            isEntry: price === buyPrice
+        };
+    };
+
+    const collect = (start, direction, count) => {
+        const prices = [];
+        let price = start;
+        for (let i = 0; i < count; i++) {
+            price = nextPrice(price, direction);
+            if (price <= 0) break;
+            prices.push(price);
+        }
+        return prices;
+    };
+
+    const cls = (value) => (value > 0 ? 'gain' : value < 0 ? 'loss' : 'flat');
+    const signed = (text, value) => (value > 0 ? `+${text}` : text);
+
+    const render = () => {
+        resultsBody.innerHTML = rows.map((row) => `
+            <tr${row.isEntry ? ' class="entry"' : ''}>
+                <td>${row.price.toFixed(2)}</td>
+                <td class="${cls(row.change)}">${signed(`${row.change.toFixed(2)}%`, row.change)}</td>
+                <td class="${cls(row.profit)}">${signed(formatter.format(row.profit), row.profit)}</td>
+                <td>${formatter.format(row.fees)}</td>
+                <td>${formatter.format(row.tax)}</td>
+            </tr>`).join('');
+    };
+
+    const addRows = (direction) => {
+        const edge = direction < 0 ? rows[0].price : rows[rows.length - 1].price;
+        const added = collect(edge, direction, MORE_STEPS).map(calculate);
+        rows = direction < 0 ? added.reverse().concat(rows) : rows.concat(added);
+        render();
+    };
+
+    form.addEventListener('submit', (event) => {
+        event.preventDefault();
+
+        const buyPrice = round2(parseFloat(buyPriceInput.value));
+        const lots = parseInt(buySharesInput.value, 10);
+        const discount = parseFloat(discountInput.value);
+        if (!(buyPrice > 0) || !(lots > 0) || !(discount >= 0)) return;
+
+        params = {
+            buyPrice,
+            shares: lots * LOT_SIZE,
+            discount: discount / 10,
+            taxRate: dayTradingInput.checked ? 0.0015 : 0.003,
+            isLong: form.elements.namedItem('strategy').value === 'long'
+        };
+
+        const below = collect(buyPrice, -1, INITIAL_STEPS).reverse();
+        const above = collect(buyPrice, 1, INITIAL_STEPS);
+        rows = [...below, buyPrice, ...above].map(calculate);
+
+        render();
+        emptyState.hidden = true;
+        resultsBox.hidden = false;
+    });
+
+    $('showMoreTop').addEventListener('click', () => addRows(-1));
+    $('showMoreBottom').addEventListener('click', () => addRows(1));
+})();
+    </script>
+</body>
+</html>
